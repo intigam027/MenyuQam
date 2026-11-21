@@ -1,0 +1,167 @@
+// Prisma schema for MenyuQam
+// Database: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  RESTAURANT_OWNER
+  SUPER_ADMIN
+}
+
+enum PackageType {
+  FREE
+  PREMIUM
+}
+
+enum OrderStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String?
+  name          String?
+  phone         String?
+  role          Role      @default(CUSTOMER)
+  avatar        String?
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  restaurantOwner RestaurantOwner?
+  restaurant      Restaurant?
+  premiumRequests PremiumRequest[]
+}
+
+model RestaurantOwner {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant    Restaurant?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Restaurant {
+  id             String      @id @default(cuid())
+  slug           String      @unique
+  name           String
+  description    String?
+  logo           String?
+  banner         String?
+  address        String
+  city           String
+  district       String?
+  cuisineType    String?     // Fast food, Milli mətbəx, Kofe, Asiya mətbəxi, Şirniyyat
+  priceRange     String?     // $-$$$
+  phone          String?
+  email          String?
+  website        String?
+  instagram      String?
+  facebook       String?
+  whatsapp       String?
+  openingHours   Json?       // { monday: "09:00-18:00", ... }
+  features       String[]?   // Açıq hava, Wi-Fi, Parkinq və s.
+  lat            Float?
+  lng            Float?
+  packageType    PackageType @default(FREE)
+  premiumUntil   DateTime?
+  monthlyViews   Int         @default(0)
+    @comment("Aylıq menyu baxış limiti (200 free)")
+  isArchived     Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  ownerId        String?
+  owner          RestaurantOwner? @relation(fields: [ownerId], references: [id])
+
+  menuItems      MenuItem[]
+  campaigns      Campaign[]
+  qrCodes        QrCode[]
+  visits         Visit[]
+  premiumRequests PremiumRequest[]
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  restaurant  Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurantId String
+  category    String?   // yemək, içki, şirniyyat
+  name        String
+  description String?
+  price       Decimal
+  image       String?
+  isAvailable Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Campaign {
+  id          String   @id @default(cuid())
+  restaurant  Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurantId String
+  title       String
+  description String?
+  image       String?
+  startsAt    DateTime
+  endsAt      DateTime   // maksimum 15 gün (Free paket)
+  isActive    Boolean    @default(true)
+  isArchived  Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model QrCode {
+  id          String   @id @default(cuid())
+  restaurant  Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurantId String
+  type        String   @default("menu") // menu, profile
+  imageUrl    String   // generated PNG
+  data        String   // encoded URL
+  createdAt   DateTime @default(now())
+}
+
+model Visit {
+  id          String   @id @default(cuid())
+  restaurant  Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurantId String
+  visitedAt   DateTime @default(now())
+  ip          String?
+  userAgent   String?
+}
+
+model PremiumRequest {
+  id          String   @id @default(cuid())
+  restaurant  Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurantId String
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  status      OrderStatus @default(PENDING)
+  amount      Decimal?
+  paymentMethod String? // VÖEN, bank köçürməsi, kärt
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  reviewedAt  DateTime?
+  reviewedBy  String?   // Super Admin user id
+}
+
+model Setting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}

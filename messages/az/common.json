@@ -1,0 +1,56 @@
+{
+  "nav": {
+    "home": "Səhifə",
+    "search": "Axtarış",
+    "restaurants": "Restoranlar",
+    "ownerLogin": "Sahib giriş",
+    "adminLogin": "Admin giriş",
+    "profile": "Profil",
+    "logout": "Çıxış"
+  },
+  "hero": {
+    "title": "Restoranları kəşf edin",
+    "subtitle": "Qeydiyyat olmadan, pulsuz və mobil친dli şəkillə menyulara baxın.",
+    "searchPlaceholder": "Restoran, mətbəx və ya şəhər..."
+  },
+  "restaurant": {
+    "menu": "Menyu",
+    "about": "Hakkında",
+    "reviews": "Rəy",
+    "hours": "İş saatları",
+    "location": "Ünvan",
+    "contact": "Əlaqə",
+    "noItems": "Menyuda hələ məhsul yoxdur."
+  },
+  "owner": {
+    "signup": "Restoran sahibi olun",
+    "login": "Sahib hesabına giriş",
+    "dashboard": "Panellə",
+    "addMenuItem": "Menyu əlavə et",
+    "addCampaign": "Kampaniya / Aksiya",
+    "premium": "Premium paketə keçin",
+    "myRestaurant": "Mənim restoranım"
+  },
+  "admin": {
+    "dashboard": "Admin paneli",
+    "users": "İstifadəçilər",
+    "restaurants": "Restoranlar",
+    "premiumRequests": "Premium təklifləri",
+    "approve": "Təsdiqlə",
+    "reject": "İmta et"
+  },
+  "common": {
+    "search": "Axtar",
+    "filter": "Filtrlə",
+    "city": "Şəhəd",
+    "cuisine": "Mətbəx",
+    "price": "Qiymət",
+    "loading": "Yüklənir...",
+    "save": "Yadda saxla",
+    "cancel": "İmtəna et",
+    "submit": "Gönder",
+    "language": "Dil",
+    "az": "Azərbaycanca",
+    "ru": "Русский"
+  }
+}
