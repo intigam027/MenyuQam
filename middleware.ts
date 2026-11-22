@@ -2,6 +2,31 @@ import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 import { locales, defaultLocale } from "./i18n/routing";
 
+const AUTH_PREFIXES = ["/auth"];
+const OWNER_PREFIXES = ["/restaurant-owner"];
+const ADMIN_PREFIXES = ["/admin"];
+const PUBLIC_PREFIXES = ["/search", "/restaurant"];
+
+function hasLocalePrefix(pathname: string): boolean {
+  return locales.some(
+    (locale) =>
+      pathname === `/${locale}` || pathname.startsWith(`/${locale}/`)
+  );
+}
+
+function stripLocale(pathname: string): string {
+  for (const locale of locales) {
+    if (pathname === `/${locale}`) return "/";
+    if (pathname.startsWith(`/${locale}/`))
+      return pathname.replace(`/${locale}`, "");
+  }
+  return pathname;
+}
+
+function startsWithAny(pathname: string, prefixes: string[]): boolean {
+  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export default withAuth(
   function middleware(req) {
     const { pathname } = req.nextUrl;
@@ -15,52 +40,45 @@ export default withAuth(
       return NextResponse.next();
     }
 
-    // i18n redirect
-    const pathnameIsMissingLocale = locales.every(
-      (locale) =>
-        !pathname.startsWith(`/${locale}/`) && pathname !== `/${locale}`
-    );
-    if (pathnameIsMissingLocale) {
+    // i18n redirect — exempt public + protected routes from locale prefix
+    const isExempt =
+      startsWithAny(pathname, AUTH_PREFIXES) ||
+      startsWithAny(pathname, OWNER_PREFIXES) ||
+      startsWithAny(pathname, ADMIN_PREFIXES) ||
+      startsWithAny(pathname, PUBLIC_PREFIXES);
+
+    if (!isExempt && !hasLocalePrefix(pathname)) {
       return NextResponse.redirect(
         new URL(`/${defaultLocale}${pathname}`, req.url)
       );
     }
 
     const token = req.nextauth.token;
+    const basePath = stripLocale(pathname);
 
     // /auth/* routes - only for unauthenticated users
-    if (pathname.startsWith(`/${defaultLocale}/auth`) || pathname.startsWith(`/${locales.find(l => l !== defaultLocale)}/auth`)) {
+    if (startsWithAny(basePath, AUTH_PREFIXES)) {
       if (token) {
-        return NextResponse.redirect(new URL(`/${defaultLocale}/`, req.url));
+        return NextResponse.redirect(new URL("/", req.url));
       }
       return NextResponse.next();
     }
 
     // /restaurant-owner/* - owner or super admin
-    if (
-      pathname.startsWith(`/${defaultLocale}/restaurant-owner`) ||
-      pathname.startsWith(`/${locales.find(l => l !== defaultLocale)}/restaurant-owner`)
-    ) {
+    if (startsWithAny(basePath, OWNER_PREFIXES)) {
       if (
         !token ||
         (token.role !== "RESTAURANT_OWNER" && token.role !== "SUPER_ADMIN")
       ) {
-        return NextResponse.redirect(
-          new URL(`/${defaultLocale}/auth/signin`, req.url)
-        );
+        return NextResponse.redirect(new URL("/auth/signin", req.url));
       }
       return NextResponse.next();
     }
 
     // /admin/* - super admin only
-    if (
-      pathname.startsWith(`/${defaultLocale}/admin`) ||
-      pathname.startsWith(`/${locales.find(l => l !== defaultLocale)}/admin`)
-    ) {
+    if (startsWithAny(basePath, ADMIN_PREFIXES)) {
       if (!token || token.role !== "SUPER_ADMIN") {
-        return NextResponse.redirect(
-          new URL(`/${defaultLocale}/auth/signin`, req.url)
-        );
+        return NextResponse.redirect(new URL("/auth/signin", req.url));
       }
       return NextResponse.next();
     }

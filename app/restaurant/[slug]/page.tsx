@@ -1,6 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { MapLeaflet } from "@/components/ui/map-leaflet";
+import dynamic from "next/dynamic";
+
+const DynamicMapLeaflet = dynamic(
+  () => import("@/components/ui/map-leaflet").then((mod) => mod.MapLeaflet),
+  { ssr: false }
+);
 
 const MOCK_RESTAURANT = {
   slug: "baku-grill-house",
@@ -45,10 +51,7 @@ const MOCK_RESTAURANT = {
   qrCodeUrl: `/api/qr/generate?data=https://menyuQam.az/restaurant/baku-grill-house&size=300`,
 };
 
-export default async function RestaurantPage() {
-  const params = await useParams();
-  const slug = (params as any).slug;
-
+export default function RestaurantPage() {
   const r = MOCK_RESTAURANT;
   const isActive = r.packageType === "PREMIUM";
 
@@ -192,7 +195,7 @@ export default async function RestaurantPage() {
 
           <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
             <h3 className="text-lg font-bold text-white mb-4">Xəritədə Göster</h3>
-            <MapLeaflet
+            <DynamicMapLeaflet
               lat={r.lat}
               lng={r.lng}
               height="250px"

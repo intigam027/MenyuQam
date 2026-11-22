@@ -23,10 +23,6 @@ export default async function Home({
   const messages = messagesByLocale[resolvedLocale] ?? messagesByLocale[defaultLocale];
 
   return (
-    <HomeClient
-      locale={resolvedLocale}
-      messages={messages}
-      currentYear={new Date().getFullYear()}
-    />
+    <HomeClient locale={resolvedLocale} messages={messages} />
   );
 }

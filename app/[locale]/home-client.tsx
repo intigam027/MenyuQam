@@ -3,16 +3,21 @@
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
+import { useState, useEffect } from "react";
 
 export function HomeClient({
   locale,
   messages,
-  currentYear,
 }: {
   locale: string;
   messages: Record<string, any>;
-  currentYear: number;
 }) {
+  const [currentYear, setCurrentYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
+
   const router = useRouter();
   const pathname = usePathname();
 
@@ -166,7 +171,7 @@ export function HomeClient({
       <footer className="mt-auto py-10 border-t border-zinc-900/50 bg-black">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-zinc-500 text-sm">
           <span>
-            MenyuQam © {currentYear} — Rəqəmsal Restoran Menyu Platforması
+            MenyuQam © {currentYear ?? ""} — Rəqəmsal Restoran Menyu Platforması
           </span>
           <div className="flex gap-4">
             <button onClick={() => setLocale("az")} className="hover:text-white transition">

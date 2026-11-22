@@ -25,9 +25,8 @@ export function MapLeaflet({
         center={center}
         zoom={zoom}
         style={{ height }}
-        whenReady={(map: any) => {
-          // Center on load
-          map.panTo([lat, lng]);
+        whenReady={() => {
+          // Center handled by leaflet on mount
         }}
       >
         <TileLayer

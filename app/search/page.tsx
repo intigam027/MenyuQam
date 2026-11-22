@@ -151,7 +151,7 @@ export default function SearchPage() {
             filtered.map((r) => (
               <Link
                 key={r.slug}
-                href={`/${locale}/restaurant/${r.slug}`}
+                href={`/restaurant/${r.slug}`}
                 className="block rounded-2xl border border-zinc-800 bg-zinc-900 p-4 hover:border-zinc-700 transition group"
               >
                 <div className="aspect-video overflow-hidden rounded-xl mb-3 relative">
