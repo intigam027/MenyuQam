@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
 import { locales } from "@/i18n/routing";
 import azMessages from "@/messages/az/common.json";
 import ruMessages from "@/messages/ru/common.json";
@@ -27,14 +26,14 @@ export const metadata: Metadata = {
     "Kafe və restoranların menyularını kəşf edin, pulsuz və qeydiyyatsız. Azərbaycan | Ру́сский",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const locale = params.locale;
+  const { locale } = await params;
   const messages = messagesByLocale[locale] ?? messagesByLocale["az"];
 
   if (!locales.includes(locale as (typeof locales)[number])) {
@@ -42,13 +41,11 @@ export default function RootLayout({
   }
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
-      <html
-        lang={locale}
-        className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
-      >
-        <body className="min-h-full flex flex-col">{children}</body>
-      </html>
-    </NextIntlClientProvider>
+    <html
+      lang={locale}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+    >
+      <body className="min-h-full flex flex-col">{children}</body>
+    </html>
   );
 }

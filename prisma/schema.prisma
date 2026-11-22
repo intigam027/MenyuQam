@@ -40,7 +40,6 @@ model User {
   updatedAt     DateTime  @updatedAt
 
   restaurantOwner RestaurantOwner?
-  restaurant      Restaurant?
   premiumRequests PremiumRequest[]
 }
 
@@ -72,19 +71,18 @@ model Restaurant {
   facebook       String?
   whatsapp       String?
   openingHours   Json?       // { monday: "09:00-18:00", ... }
-  features       String[]?   // Açıq hava, Wi-Fi, Parkinq və s.
+  features       String[]    // Açıq hava, Wi-Fi, Parkinq və s.
   lat            Float?
   lng            Float?
   packageType    PackageType @default(FREE)
   premiumUntil   DateTime?
   monthlyViews   Int         @default(0)
-    @comment("Aylıq menyu baxış limiti (200 free)")
   isArchived     Boolean     @default(false)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  ownerId        String?
-  owner          RestaurantOwner? @relation(fields: [ownerId], references: [id])
+  ownerId        String      @unique
+  owner          RestaurantOwner @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   menuItems      MenuItem[]
   campaigns      Campaign[]
