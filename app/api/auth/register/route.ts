@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-
-// Fallback in-memory store when Supabase DB is unreachable
-const FALLBACK_USERS: Array<{
-  id: string;
-  name: string;
-  email: string;
-  passwordHash: string;
-  role: string;
-}> = [];
+import {
+  FALLBACK_USERS,
+  findFallbackUserByEmail,
+  addFallbackUser,
+  FallbackUser,
+} from "@/lib/fallback-users";
 
 export async function POST(req: NextRequest) {
   try {
@@ -54,7 +51,7 @@ export async function POST(req: NextRequest) {
       }
     } catch (dbError) {
       // DB unreachable — use fallback
-      const existingFallback = FALLBACK_USERS.find((u) => u.email === email);
+      const existingFallback = findFallbackUserByEmail(email);
       if (existingFallback) {
         return NextResponse.json(
           { error: "Bu e-poçt ilə hesab artıq var." },
@@ -63,14 +60,14 @@ export async function POST(req: NextRequest) {
       }
 
       const passwordHash = await bcrypt.hash(password, 12);
-      const fallbackUser = {
+      const fallbackUser: FallbackUser = {
         id: `fallback-${Date.now()}`,
         name,
         email,
         passwordHash,
         role: (role as any) || "CUSTOMER",
       };
-      FALLBACK_USERS.push(fallbackUser);
+      addFallbackUser(fallbackUser);
       userId = fallbackUser.id;
     }
 
