@@ -37,9 +37,9 @@ export default function SignUpPage() {
       // Avtomatik giriş
       await signIn("credentials", { email, password, redirect: false });
       if (role === "RESTAURANT_OWNER") {
-        window.location.href = "/restaurant-owner/dashboard";
+        window.location.href = "/az/restaurant-owner/dashboard";
       } else {
-        window.location.href = "/";
+        window.location.href = "/az/";
       }
     } catch {
       setError("Qeydiyyat zamanı xəta baş verdi.");
