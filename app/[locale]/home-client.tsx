@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
 import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function HomeClient({
   locale,
@@ -12,52 +14,36 @@ export function HomeClient({
   locale: string;
   messages: Record<string, any>;
 }) {
+  const [restaurants, setRestaurants] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentYear, setCurrentYear] = useState<number | null>(null);
-
-  useEffect(() => {
-    setCurrentYear(new Date().getFullYear());
-  }, []);
-
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    fetch(`/api/restaurants?limit=6`)
+      .then((r) => r.json())
+      .then((data: any) => setRestaurants(data || []))
+      .catch(() => setRestaurants([]))
+      .finally(() => setLoading(false));
+    setCurrentYear(new Date().getFullYear());
+  }, []);
 
   const setLocale = (nextLocale: string) => {
     const base = pathname.replace(/^\/(az|ru)/, "");
     router.push(`/${nextLocale}${base}`);
   };
 
-  const restaurantLinks = [
-    {
-      name: "Baku Grill House",
-      cuisine: "Milli mətbəx · Baku, Nəsimi",
-      price: "$$",
-      rating: 4.8,
-      image:
-        "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&q=80",
-      slug: "baku-grill-house",
-    },
-    {
-      name: "Coffee Roasters",
-      cuisine: "Kofe · Baku, Mirsəbəzi",
-      price: "$",
-      rating: 4.6,
-      image:
-        "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=600&q=80",
-      slug: "coffee-roasters",
-    },
-    {
-      name: "Asia Wok",
-      cuisine: "Asiya mətbəxi · Baku, Xəzər",
-      price: "$$",
-      rating: 4.7,
-      image:
-        "https://images.unsplash.com/photo-1527841168937-e04b2d8933b3?w=600&q=80",
-      slug: "asia-wok",
-    },
-  ];
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-zinc-950">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col flex-1 min-h-screen">
+    <div className="flex flex-col flex-1 min-h-screen bg-zinc-950">
       {/* Hero */}
       <section className="relative flex flex-col items-center justify-center px-4 py-12 md:py-24 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(255,255,255,0.06),transparent)]" />
@@ -77,7 +63,7 @@ export function HomeClient({
               Axtarış başlat
             </Link>
             <Link
-              href="/restaurant-owner/signup"
+              href="/auth/signup"
               className="flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-zinc-700 px-6 py-3 text-zinc-300 font-medium hover:bg-white/5 transition"
             >
               Restoran sahibi olun
@@ -101,33 +87,7 @@ export function HomeClient({
         </div>
       </section>
 
-      {/* Features */}
-      <section className="py-16 border-y border-zinc-900/50 bg-zinc-950/30">
-        <div className="max-w-7xl mx-auto px-4">
-          <h2 className="text-2xl font-bold text-white mb-10 text-center">
-            Nəyə kömək edəcəyik?
-          </h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            <FeatureCard
-              icon="🔍"
-              title="Sadə axtarış"
-              description="Şəhəd, rayon, mətbəx növü və qiymət aralığı ilə restoran tapa bilərsiniz."
-            />
-            <FeatureCard
-              icon="📱"
-              title="QR menyu"
-              description="Hər restoranın profil və menyusu üçün unikal QR kod yükləyin və masada çap edin."
-            />
-            <FeatureCard
-              icon="🌙"
-              title="Tünd tema"
-              description="Göz yormayan dark mode dizayn, mobil cihazlara tam uyğun."
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Mock restaurants */}
+      {/* Restaurants */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-between mb-8">
@@ -137,32 +97,45 @@ export function HomeClient({
             </Link>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
-            {restaurantLinks.map((r) => (
-              <Link
-                key={r.slug}
-                href={`/${locale}/restaurant/${r.slug}`}
-                className="group block rounded-2xl border border-zinc-800 bg-zinc-950 p-4 hover:border-zinc-700 transition"
-              >
-                <div className="aspect-video overflow-hidden rounded-xl mb-4 relative">
-                  <img
-                    src={r.image}
-                    alt={r.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                  />
-                </div>
-                <div className="flex items-baseline gap-2 mb-1">
-                  <h3 className="text-xl font-bold text-white group-hover:text-zinc-300 transition">
-                    {r.name}
-                  </h3>
-                  <span className="text-sm text-zinc-400">{r.price}</span>
-                </div>
-                <p className="text-sm text-zinc-500 mb-3">{r.cuisine}</p>
-                <div className="flex items-center gap-1 text-sm text-amber-400">
-                  <span>★</span>
-                  <span>{r.rating}</span>
-                </div>
-              </Link>
-            ))}
+            {restaurants.length > 0 ? (
+              restaurants.map((r) => (
+                <Link
+                  key={r.slug}
+                  href={`/restaurant/${r.slug}`}
+                  className="group block rounded-2xl border border-zinc-800 bg-zinc-900 p-4 hover:border-zinc-700 transition"
+                >
+                  <div className="aspect-video overflow-hidden rounded-xl mb-4 relative">
+                    <img
+                      src={r.banner || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&q=80"}
+                      alt={r.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                    />
+                    {r.packageType === "PREMIUM" && (
+                      <div className="absolute top-3 right-3 px-2 py-1 rounded-full bg-amber-900/50 text-amber-400 border border-amber-500/30 text-xs font-bold">
+                        VIP
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <h3 className="text-xl font-bold text-white group-hover:text-zinc-300 transition">
+                      {r.name}
+                    </h3>
+                    <span className="text-sm text-zinc-400">{r.priceRange}</span>
+                  </div>
+                  <p className="text-sm text-zinc-500 mb-2">
+                    {r.cuisineType} · {r.city}, {r.district}
+                  </p>
+                  <div className="flex items-center gap-1 text-sm text-amber-400">
+                    <span>★</span>
+                    <span>{4.8}</span>
+                  </div>
+                </Link>
+              ))
+            ) : (
+              <div className="col-span-3 text-center py-20">
+                <p className="text-zinc-500">Hələ heç bir restoran yoxdur.</p>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -186,24 +159,6 @@ export function HomeClient({
           </div>
         </div>
       </footer>
-    </div>
-  );
-}
-
-function FeatureCard({
-  icon,
-  title,
-  description,
-}: {
-  icon: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
-      <div className="text-2xl mb-4">{icon}</div>
-      <h3 className="text-lg font-bold text-white mb-2">{title}</h3>
-      <p className="text-sm text-zinc-400 leading-relaxed">{description}</p>
     </div>
   );
 }

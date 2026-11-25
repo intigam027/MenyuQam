@@ -1,0 +1,30 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+
+export async function GET(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || (session.user as any).role !== "RESTAURANT_OWNER") {
+      return NextResponse.json({ error: "İcazə yoxdur" }, { status: 403 });
+    }
+
+    const owner = await prisma.restaurantOwner.findUnique({
+      where: { userId: (session.user as any).id },
+      include: { restaurant: true },
+    });
+    if (!owner || !owner.restaurant) {
+      return NextResponse.json({ error: "Restoran tapılmadı" }, { status: 404 });
+    }
+
+    const items = await prisma.menuItem.findMany({
+      where: { restaurantId: owner.restaurant.id },
+      select: { id: true, name: true, price: true, category: true },
+    });
+
+    return NextResponse.json(items);
+  } catch (error) {
+    return NextResponse.json({ error: "Menyu elementləri yüklənərkən xəta" }, { status: 500 });
+  }
+}

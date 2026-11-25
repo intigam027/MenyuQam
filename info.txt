@@ -1,0 +1,9 @@
+https://zzphoqhfpqovsigsqkon.supabase.co
+
+sb_publishable_leYay5Pm7JpdGRmn1ub8rg_0iYy2YTh
+
+postgresql://postgres:0192023A7BBD73250516F069DF18B500@db.zzphoqhfpqovsigsqkon.supabase.co:5432/postgres
+
+supabase login
+supabase init
+supabase link --project-ref zzphoqhfpqovsigsqkon

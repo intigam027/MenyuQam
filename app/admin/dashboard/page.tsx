@@ -9,20 +9,8 @@ import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 
 const INITIAL_USERS = [
-  { id: "1", name: "Əli Əliyev", email: "admin@menyuQam.az", role: "SUPER_ADMIN", createdAt: "2026-01-10" },
-  { id: "2", name: "Ayşə Məmmədova", email: "owner@menyuQam.az", role: "RESTAURANT_OWNER", createdAt: "2026-02-15" },
-  { id: "3", name: "Rəşid Rüstəmov", email: "user@menyuQam.az", role: "CUSTOMER", createdAt: "2026-03-01" },
-];
-
-const INITIAL_RESTAURANTS = [
-  { id: "r1", name: "Baku Grill House", slug: "baku-grill-house", city: "Bakı", packageType: "PREMIUM", owner: "Ayşə Məmmədova", premiumUntil: "2026-12-20" },
-  { id: "r2", name: "Coffee Roasters", slug: "coffee-roasters", city: "Bakı", packageType: "FREE", owner: "Nurlan Əliyev", premiumUntil: "—" },
-  { id: "r3", name: "Asia Wok", slug: "asia-wok", city: "Bakı", packageType: "FREE", owner: "Leyla Hüseynova", premiumUntil: "—" },
-];
-
-const INITIAL_REQUESTS = [
-  { id: "p1", restaurant: "Coffee Roasters", user: "Nurlan Əliyev", amount: 150, status: "PENDING", createdAt: "2026-11-18" },
-  { id: "p2", restaurant: "Asia Wok", user: "Leyla Hüseynova", amount: 150, status: "APPROVED", createdAt: "2026-11-15" },
+  { id: "1", name: "Super Admin", email: "admin@menyuQam.az", role: "SUPER_ADMIN", createdAt: "2026-01-10" },
+  { id: "2", name: "Restoran Sahibi", email: "owner@menyuQam.az", role: "RESTAURANT_OWNER", createdAt: "2026-02-15" },
 ];
 
 export default function AdminDashboard() {
@@ -31,13 +19,29 @@ export default function AdminDashboard() {
   const pathname = usePathname();
   const locale = pathname.split("/")[1] || "az";
 
-  const [users, setUsers] = useState(INITIAL_USERS);
-  const [restaurants, setRestaurants] = useState(INITIAL_RESTAURANTS);
+  const [restaurants, setRestaurants] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(false);
+    loadData();
   }, []);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [rRes, pRes] = await Promise.all([
+        fetch("/api/restaurants"),
+        fetch("/api/premium-requests"),
+      ]);
+      const rs = await rRes.json();
+      const pr = await pRes.json();
+      setRestaurants(rs);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogout = () => {
     signOut({ callbackUrl: "/" });
@@ -48,22 +52,19 @@ export default function AdminDashboard() {
     router.push(`/${l}${pathname.replace(/^\/(az|ru)/, "")}`);
   };
 
-  const togglePremium = (id: string) => {
-    setRestaurants((prev) =>
-      prev.map((r) => {
-        if (r.id === id) {
-          const isPremium = r.packageType === "PREMIUM";
-          return {
-            ...r,
-            packageType: isPremium ? "FREE" : "PREMIUM",
-            premiumUntil: isPremium
-              ? "—"
-              : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-          };
-        }
-        return r;
-      })
-    );
+  const togglePremium = async (id: string) => {
+    const r = restaurants.find((x) => x.id === id);
+    if (!r) return;
+    const isPremium = r.packageType === "PREMIUM";
+    const res = await fetch(`/api/restaurants/${r.slug}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...r, packageType: isPremium ? "FREE" : "PREMIUM" }),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setRestaurants(restaurants.map((x) => (x.id === id ? updated : x)));
+    }
   };
 
   if (loading) return (
@@ -108,26 +109,32 @@ export default function AdminDashboard() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-white">Admin Paneli</h1>
-            <p className="text-zinc-400">
-              İstifadəçilər, restoranlar və premium təklifləri idarə edin
-            </p>
+            <p className="text-zinc-400">İstifadəçilər, restoranlar və premium təklifləri idarə edin</p>
           </div>
         </div>
 
-        {/* Stats */}
         <div className="grid md:grid-cols-3 gap-6">
-          <StatCard title="İstifadəçilər" value={users.length} icon="👥" />
-          <StatCard title="Restoranlar" value={restaurants.length} icon="🏪" />
-          <StatCard title="Premium Aktiv" value={restaurants.filter((r) => r.packageType === "PREMIUM").length} icon="💎" />
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
+            <div className="text-2xl mb-2">👥</div>
+            <p className="text-lg font-bold text-white">{INITIAL_USERS.length}</p>
+            <p className="text-sm text-zinc-500">İstifadəçilər</p>
+          </div>
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
+            <div className="text-2xl mb-2">🏪</div>
+            <p className="text-lg font-bold text-white">{restaurants.length}</p>
+            <p className="text-sm text-zinc-500">Restoranlar</p>
+          </div>
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
+            <div className="text-2xl mb-2">💎</div>
+            <p className="text-lg font-bold text-white">{restaurants.filter((r) => r.packageType === "PREMIUM").length}</p>
+            <p className="text-sm text-zinc-500">Premium Aktiv</p>
+          </div>
         </div>
 
-        {/* Premium Requests */}
         <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
-            <h2 className="text-xl font-bold text-white">Premium Təklifləri</h2>
-            <p className="text-sm text-zinc-500">
-              Restoran sahiblərinin ödənişاتهم təsdiqləyin və premium statusuna çevirin.
-            </p>
+            <h2 className="text-xl font-bold text-white">Premium Təklifleri</h2>
+            <p className="text-sm text-zinc-500">Restoran sahiblərinin ödənişاتهم təsdiqləyin və premium statusuna çevirin.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -137,12 +144,11 @@ export default function AdminDashboard() {
                   <th className="pb-3 font-medium">İstifadəçi</th>
                   <th className="pb-3 font-medium">Məbləğ (AZN)</th>
                   <th className="pb-3 font-medium">Status</th>
-                  <th className="pb-3 font-medium">Tarix</th>
                   <th className="pb-3 font-medium text-right">Əməliyyat</th>
                 </tr>
               </thead>
               <tbody>
-                {INITIAL_REQUESTS.map((r) => (
+                {([] as any[]).map((r) => (
                   <tr key={r.id} className="border-b border-zinc-800">
                     <td className="py-4 text-zinc-300">{r.restaurant}</td>
                     <td className="py-4 text-zinc-400">{r.user}</td>
@@ -160,27 +166,7 @@ export default function AdminDashboard() {
                       </span>
                     </td>
                     <td className="py-4 text-zinc-500 text-sm">{r.createdAt}</td>
-                    <td className="py-4 text-right">
-                      {r.status === "PENDING" && (
-                        <>
-                          <Button
-                            onClick={() => {}}
-                            size="sm"
-                            className="mr-2 bg-green-600 hover:bg-green-500 text-white"
-                          >
-                            Təsdiqlə
-                          </Button>
-                          <Button
-                            onClick={() => {}}
-                            size="sm"
-                            variant="outline"
-                            className="text-zinc-400 hover:text-zinc-300 border-zinc-700"
-                          >
-                            İmta
-                          </Button>
-                        </>
-                      )}
-                    </td>
+                    <td className="py-4 text-right"></td>
                   </tr>
                 ))}
               </tbody>
@@ -188,7 +174,6 @@ export default function AdminDashboard() {
           </div>
         </section>
 
-        {/* Restaurants */}
         <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
           <h2 className="text-xl font-bold text-white mb-4">Bütün Restoranlar</h2>
           <div className="overflow-x-auto">
@@ -197,7 +182,6 @@ export default function AdminDashboard() {
                 <tr className="border-b border-zinc-800 text-zinc-500 text-sm">
                   <th className="pb-3 font-medium">Ad</th>
                   <th className="pb-3 font-medium">Şəhəd</th>
-                  <th className="pb-3 font-medium">Sahib</th>
                   <th className="pb-3 font-medium">Paket</th>
                   <th className="pb-3 font-medium">Premium Vaqti</th>
                   <th className="pb-3 font-medium text-right">Əməliyyat</th>
@@ -208,7 +192,6 @@ export default function AdminDashboard() {
                   <tr key={r.id} className="border-b border-zinc-800">
                     <td className="py-4 text-zinc-300">{r.name}</td>
                     <td className="py-4 text-zinc-400">{r.city}</td>
-                    <td className="py-4 text-zinc-400">{r.owner}</td>
                     <td className="py-4">
                       <span className={cn(
                         "px-2 py-1 rounded text-xs font-bold",
@@ -219,7 +202,7 @@ export default function AdminDashboard() {
                         {r.packageType}
                       </span>
                     </td>
-                    <td className="py-4 text-zinc-500 text-sm">{r.premiumUntil}</td>
+                    <td className="py-4 text-zinc-500 text-sm">{r.premiumUntil ?? "—"}</td>
                     <td className="py-4 text-right">
                       <Button
                         onClick={() => togglePremium(r.id)}
@@ -231,7 +214,7 @@ export default function AdminDashboard() {
                             : "bg-green-600 hover:bg-green-500"
                         )}
                       >
-                        {r.packageType === "PREMIUM" ? "Premium-u Khanl!" : "Premium Ver"}
+                        {r.packageType === "PREMIUM" ? "Premium-u Khanla!" : "Premium Ver"}
                       </Button>
                     </td>
                   </tr>
@@ -241,16 +224,6 @@ export default function AdminDashboard() {
           </div>
         </section>
       </main>
-    </div>
-  );
-}
-
-function StatCard({ title, value, icon }: { title: string; value: number | string; icon: string }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
-      <div className="text-2xl mb-2">{icon}</div>
-      <p className="text-lg font-bold text-white">{value}</p>
-      <p className="text-sm text-zinc-500">{title}</p>
     </div>
   );
 }
