@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { supabase, STORAGE_BUCKET } from "@/lib/supabase";
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,15 +22,51 @@ export async function POST(req: NextRequest) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Supabase Storage / S3-ə yükləmə buraya gelecek.
-    // İndiúblico bir URL qaytarırıq (mock):
     const filename = `${Date.now()}-${file.name.replace(/\s+/g, "_")}`;
-    const url = `/uploads/${filename}`;
 
-    // Buffer-u yerli saxlamaq üçün (development):
-    // require("fs").writeFileSync(`public/uploads/${filename}`, buffer);
+    // Try Supabase Storage upload
+    try {
+      const { data, error } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .upload(filename, buffer, {
+          contentType: file.type,
+          cacheControl: "3600",
+        });
 
-    return NextResponse.json({ url, filename });
+      if (error && !error.message.includes("already exists")) {
+        // Bucket might not exist yet - try to create it
+        const { error: bucketError } = await supabase.storage.createBucket(
+          STORAGE_BUCKET,
+          { public: true }
+        );
+        if (!bucketError) {
+          // Retry upload after bucket creation
+          const { data: retryData, error: retryError } = await supabase.storage
+            .from(STORAGE_BUCKET)
+            .upload(filename, buffer, {
+              contentType: file.type,
+              cacheControl: "3600",
+            });
+          if (retryError) throw retryError;
+          const { data: urlData } = supabase.storage
+            .from(STORAGE_BUCKET)
+            .getPublicUrl(filename);
+          return NextResponse.json({ url: urlData.publicUrl, filename });
+        }
+        throw error;
+      }
+
+      const { data: urlData } = supabase.storage
+        .from(STORAGE_BUCKET)
+        .getPublicUrl(filename);
+
+      return NextResponse.json({ url: urlData.publicUrl, filename });
+    } catch (storageError) {
+      // Fallback: return a data URL for local development
+      const base64 = buffer.toString("base64");
+      const dataUrl = `data:${file.type};base64,${base64}`;
+      return NextResponse.json({ url: dataUrl, filename, fallback: true });
+    }
   } catch (error) {
     return NextResponse.json({ error: "Yükləmə xətası" }, { status: 500 });
   }
