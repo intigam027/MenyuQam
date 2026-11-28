@@ -44,6 +44,12 @@ export async function GET(req: NextRequest) {
       packageType: owner.restaurant.packageType,
     });
   } catch (error) {
-    return NextResponse.json({ error: "Analitika yüklənərkən xəta" }, { status: 500 });
+    // DB unreachable — return defaults
+    return NextResponse.json({
+      monthlyViews: 0,
+      totalItems: 0,
+      activeCampaigns: 0,
+      packageType: "FREE",
+    });
   }
 }

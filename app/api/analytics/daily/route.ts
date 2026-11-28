@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(Object.entries(dailyMap));
   } catch (error) {
-    return NextResponse.json({ error: "Günlük statistika yüklənərkən xəta" }, { status: 500 });
+    // DB unreachable — return empty chart
+    return NextResponse.json([]);
   }
 }

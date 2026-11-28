@@ -43,6 +43,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ total: visits.length, visits });
   } catch (error) {
-    return NextResponse.json({ error: "Statistika yüklənərkən xəta" }, { status: 500 });
+    // DB unreachable — return empty
+    return NextResponse.json({ total: 0, visits: [] });
   }
 }

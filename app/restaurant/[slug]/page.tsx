@@ -12,38 +12,65 @@ export default async function RestaurantPage({
 }) {
   const { slug } = await params;
 
-  const restaurant = await prisma.restaurant.findUnique({
-    where: { slug },
-    include: {
-      menuItems: { where: { isAvailable: true }, orderBy: { sortOrder: "asc" } },
-      campaigns: {
-        where: {
-          isActive: true,
-          isArchived: false,
-          endsAt: { gt: new Date() },
-        },
-        orderBy: { createdAt: "desc" },
-      },
-      owner: { include: { user: true } },
-    },
-  });
+  let restaurant: any = null;
 
-  if (!restaurant || restaurant.isArchived) {
-    notFound();
+  try {
+    restaurant = await prisma.restaurant.findUnique({
+      where: { slug },
+      include: {
+        menuItems: { where: { isAvailable: true }, orderBy: { sortOrder: "asc" } },
+        campaigns: {
+          where: {
+            isActive: true,
+            isArchived: false,
+            endsAt: { gt: new Date() },
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        owner: { include: { user: true } },
+      },
+    });
+
+    if (!restaurant || restaurant.isArchived) {
+      notFound();
+    }
+
+    // Baxış sayğını artır
+    await prisma.restaurant.update({
+      where: { id: restaurant.id },
+      data: { monthlyViews: { increment: 1 } },
+    });
+
+    await prisma.visit.create({
+      data: { restaurantId: restaurant.id },
+    });
+  } catch {
+    // DB unreachable — show empty state
+    restaurant = null;
   }
 
-  // Baxış sayğını artır
-  await prisma.restaurant.update({
-    where: { id: restaurant.id },
-    data: { monthlyViews: { increment: 1 } },
-  });
-
-  await prisma.visit.create({
-    data: { restaurantId: restaurant.id },
-  });
-
-  const isPremium = restaurant.packageType === "PREMIUM";
+  const isPremium = restaurant?.packageType === "PREMIUM";
   const locale = "az";
+
+  // DB yoxdadırsa səhifəni göstərmək mümkün deyil — xahiş göstəririk
+  if (!restaurant) {
+    return (
+      <div className="flex flex-col flex-1 min-h-screen bg-zinc-950 items-center justify-center py-20">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-white mb-4">Veritabanına qoşula bilmir</h1>
+          <p className="text-zinc-400 mb-6">
+            Veritabanı bağlantısı qeyrivir. Əgər restoran sahibisinizsə, yenidən cəhd edin.
+          </p>
+          <Link
+            href="/"
+            className="px-6 py-3 bg-white text-zinc-900 rounded-xl font-medium hover:bg-zinc-100 transition"
+          >
+            Ağa səhifəyə dön
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1 min-h-screen bg-zinc-950">

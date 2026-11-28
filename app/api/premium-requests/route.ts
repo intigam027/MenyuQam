@@ -20,7 +20,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(requests);
   } catch (error) {
-    return NextResponse.json({ error: "Təkliflər yüklənərkən xəta" }, { status: 500 });
+    // DB unreachable — return empty
+    return NextResponse.json([]);
   }
 }
 

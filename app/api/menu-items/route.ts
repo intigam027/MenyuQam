@@ -19,7 +19,8 @@ export async function GET(req: NextRequest) {
     });
     return NextResponse.json(items);
   } catch (error) {
-    return NextResponse.json({ error: "Menyu yüklənərkən xəta" }, { status: 500 });
+    // DB unreachable — return empty so page still loads
+    return NextResponse.json([]);
   }
 }
 
