@@ -70,6 +70,21 @@ export default withAuth(
 
     const token = req.nextauth.token;
 
+    // /dashboard redirect based on role
+    if (basePath === "/dashboard") {
+      if (!token) {
+        return NextResponse.redirect(new URL("/auth/signin", req.url));
+      }
+      const role = token.role as string;
+      if (role === "SUPER_ADMIN") {
+        return NextResponse.redirect(new URL("/admin/dashboard", req.url));
+      }
+      if (role === "RESTAURANT_OWNER") {
+        return NextResponse.redirect(new URL("/restaurant-owner/dashboard", req.url));
+      }
+      return NextResponse.redirect(new URL("/", req.url));
+    }
+
     // /auth/* routes - only for unauthenticated users
     if (startsWithAny(basePath, AUTH_PREFIXES)) {
       if (token) {
