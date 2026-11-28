@@ -41,6 +41,22 @@ export default withAuth(
     }
 
     const basePath = stripLocale(pathname);
+    const token = req.nextauth.token;
+
+    // /dashboard redirect based on role — MUST come before i18n redirect
+    if (basePath === "/dashboard") {
+      if (!token) {
+        return NextResponse.redirect(new URL("/auth/signin", req.url));
+      }
+      const role = token.role as string;
+      if (role === "SUPER_ADMIN") {
+        return NextResponse.redirect(new URL("/admin/dashboard", req.url));
+      }
+      if (role === "RESTAURANT_OWNER") {
+        return NextResponse.redirect(new URL("/restaurant-owner/dashboard", req.url));
+      }
+      return NextResponse.redirect(new URL("/", req.url));
+    }
 
     // If locale-prefixed path matches an exempt route, redirect to non-locale version
     if (hasLocalePrefix(pathname) && pathname !== basePath) {
@@ -66,23 +82,6 @@ export default withAuth(
       return NextResponse.redirect(
         new URL(`/${defaultLocale}${pathname}`, req.url)
       );
-    }
-
-    const token = req.nextauth.token;
-
-    // /dashboard redirect based on role
-    if (basePath === "/dashboard") {
-      if (!token) {
-        return NextResponse.redirect(new URL("/auth/signin", req.url));
-      }
-      const role = token.role as string;
-      if (role === "SUPER_ADMIN") {
-        return NextResponse.redirect(new URL("/admin/dashboard", req.url));
-      }
-      if (role === "RESTAURANT_OWNER") {
-        return NextResponse.redirect(new URL("/restaurant-owner/dashboard", req.url));
-      }
-      return NextResponse.redirect(new URL("/", req.url));
     }
 
     // /auth/* routes - only for unauthenticated users
