@@ -16,13 +16,19 @@ export const authOptions = {
 
         let user: any = null;
 
+        // 1. Try Prisma DB first
         try {
           user = await prisma.user.findUnique({
             where: { email: credentials.email as string },
             include: { restaurantOwner: true },
           });
         } catch {
-          // DB unreachable — try fallback store
+          // DB unreachable — use fallback store
+          user = findFallbackUserByEmail(credentials.email as string);
+        }
+
+        // 2. If Prisma returned null (user not in DB, but might be in fallback)
+        if (!user) {
           user = findFallbackUserByEmail(credentials.email as string);
         }
 
