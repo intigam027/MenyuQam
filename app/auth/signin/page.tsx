@@ -29,9 +29,7 @@ export default function SignInPage() {
       if (result?.error) {
         setError("E-poçt və ya şifrə yanlışdır.");
       } else {
-        if (window.location.pathname.includes("/auth/signin")) {
-          window.location.href = "/";
-        }
+        window.location.href = "/";
       }
     } catch {
       setError("Giriş zamanı xəta baş verdi.");

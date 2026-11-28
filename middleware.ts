@@ -40,6 +40,21 @@ export default withAuth(
       return NextResponse.next();
     }
 
+    const basePath = stripLocale(pathname);
+
+    // If locale-prefixed path matches an exempt route, redirect to non-locale version
+    if (hasLocalePrefix(pathname) && pathname !== basePath) {
+      const isExemptRoute =
+        startsWithAny(basePath, AUTH_PREFIXES) ||
+        startsWithAny(basePath, OWNER_PREFIXES) ||
+        startsWithAny(basePath, ADMIN_PREFIXES) ||
+        startsWithAny(basePath, PUBLIC_PREFIXES);
+
+      if (isExemptRoute) {
+        return NextResponse.redirect(new URL(basePath, req.url));
+      }
+    }
+
     // i18n redirect — exempt public + protected routes from locale prefix
     const isExempt =
       startsWithAny(pathname, AUTH_PREFIXES) ||
@@ -54,7 +69,6 @@ export default withAuth(
     }
 
     const token = req.nextauth.token;
-    const basePath = stripLocale(pathname);
 
     // /auth/* routes - only for unauthenticated users
     if (startsWithAny(basePath, AUTH_PREFIXES)) {

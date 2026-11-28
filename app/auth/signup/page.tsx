@@ -35,14 +35,24 @@ export default function SignUpPage() {
       }
 
       // Avtomatik giriş
-      await signIn("credentials", { email, password, redirect: false });
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        setError("Giriş zamanı xəta: e-poçt və ya şifrə yanlışdır.");
+        return;
+      }
+
       if (role === "RESTAURANT_OWNER") {
         window.location.href = "/restaurant-owner/dashboard";
       } else {
         window.location.href = "/az/";
       }
     } catch {
-      setError("Qeydiyyat zamanı xəta baş verdi.");
+      setError("Qeydiyyat zamanı server xətası.");
     } finally {
       setLoading(false);
     }
