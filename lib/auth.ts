@@ -1,7 +1,6 @@
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { findFallbackUserByEmail } from "@/lib/fallback-users";
 
 export const authOptions = {
   providers: [
@@ -14,23 +13,10 @@ export const authOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        let user: any = null;
-
-        // 1. Try Prisma DB first
-        try {
-          user = await prisma.user.findUnique({
-            where: { email: credentials.email as string },
-            include: { restaurantOwner: true },
-          });
-        } catch {
-          // DB unreachable — use fallback store
-          user = findFallbackUserByEmail(credentials.email as string);
-        }
-
-        // 2. If Prisma returned null (user not in DB, but might be in fallback)
-        if (!user) {
-          user = findFallbackUserByEmail(credentials.email as string);
-        }
+        const user = await prisma.user.findUnique({
+          where: { email: credentials.email as string },
+          include: { restaurantOwner: true },
+        });
 
         if (!user || !user.passwordHash) return null;
 

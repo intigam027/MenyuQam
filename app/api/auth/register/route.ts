@@ -1,12 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import {
-  FALLBACK_USERS,
-  findFallbackUserByEmail,
-  addFallbackUser,
-  FallbackUser,
-} from "@/lib/fallback-users";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,59 +13,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let userId: string;
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return NextResponse.json(
+        { error: "Bu e-poçt ilə hesab artıq var." },
+        { status: 409 }
+      );
+    }
 
-    try {
-      const existing = await prisma.user.findUnique({ where: { email } });
-      if (existing) {
-        return NextResponse.json(
-          { error: "Bu e-poçt ilə hesab artıq var." },
-          { status: 409 }
-        );
-      }
+    const passwordHash = await bcrypt.hash(password, 12);
 
-      const passwordHash = await bcrypt.hash(password, 12);
-
-      const user = await prisma.user.create({
-        data: {
-          name,
-          email,
-          passwordHash,
-          role: (role as any) || "CUSTOMER",
-        },
-      });
-
-      userId = user.id;
-
-      // Restoran sahibi üçün RestaurantOwner yaradın
-      if (role === "RESTAURANT_OWNER") {
-        await prisma.restaurantOwner.create({
-          data: { userId: user.id },
-        });
-      }
-    } catch (dbError) {
-      // DB unreachable — use fallback
-      const existingFallback = findFallbackUserByEmail(email);
-      if (existingFallback) {
-        return NextResponse.json(
-          { error: "Bu e-poçt ilə hesab artıq var." },
-          { status: 409 }
-        );
-      }
-
-      const passwordHash = await bcrypt.hash(password, 12);
-      const fallbackUser: FallbackUser = {
-        id: `fallback-${Date.now()}`,
+    const user = await prisma.user.create({
+      data: {
         name,
         email,
         passwordHash,
         role: (role as any) || "CUSTOMER",
-      };
-      addFallbackUser(fallbackUser);
-      userId = fallbackUser.id;
+      },
+    });
+
+    // Restoran sahibi üçün RestaurantOwner yaradın
+    if (role === "RESTAURANT_OWNER") {
+      await prisma.restaurantOwner.create({
+        data: { userId: user.id },
+      });
     }
 
-    return NextResponse.json({ success: true, userId });
+    return NextResponse.json({ success: true, userId: user.id });
   } catch {
     return NextResponse.json(
       { error: "Qeydiyyat zamanı server xətası." },
